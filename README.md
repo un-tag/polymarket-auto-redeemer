@@ -44,11 +44,15 @@ Use `d` for days, `h` for hours, `m` for minutes, and `s` for seconds. You can c
 
 ### Discovering Redeemable Positions
 
-On each cycle, the script queries the Polymarket Data API for all of your positions, paginating through them in batches. A position is redeemable when the underlying market has resolved and you hold winning outcome tokens with a value greater than zero.
+Each cycle, the script paginates through `GET https://data-api.polymarket.com/positions?user={POLY_FUNDER_ADDRESS}` in batches of 100. It filters for positions where `redeemable` is true and `currentValue > 0`. Positions already redeemed in the current session are skipped (tracked in-memory by `conditionId`; resets on restart).
 
 ### Redeeming Winnings
 
-For each redeemable position, the script signs a redemption payload with your private key and submits it to Polymarket's gasless relayer (`relayer-v2.polymarket.com`). The relayer executes the on-chain transaction and pays gas on your behalf, converting your winning outcome tokens back into USDC. Positions in neg-risk markets are routed through Polymarket's `NegRiskAdapter` contract rather than the standard `ConditionalTokens` contract.
+For each redeemable position, the script calls `client.redeem_position()` with the position's `conditionId`, token amounts, and `neg_risk` flag. This signs a redemption payload with your private key and submits it to Polymarket's gasless relayer at `relayer-v2.polymarket.com`, which executes the on-chain transaction and pays gas on your behalf. Neg-risk positions are routed through the `NegRiskAdapter` contract (`0xd91E80cF2E7be2e162c6513ceD06f1dD0dA35296`) instead of `ConditionalTokens`. If the relayer returns HTTP 429, the script retries with exponential backoff up to 5 times.
+
+### PatchedGaslessClient
+
+The script subclasses `PolymarketGaslessWeb3Client` to override the RPC endpoint. The default provider from `polymarket-apis` can drop connections on long-running processes, so `PatchedGaslessClient` hardcodes `https://polygon-bor-rpc.publicnode.com` instead.
 
 ## Wallet Compatibility
 
