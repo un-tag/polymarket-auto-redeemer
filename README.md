@@ -2,11 +2,6 @@
 
 A lightweight, automated Python script to continuously check and automatically redeem resolved Polymarket positions using Polymarket's gasless relayers.
 
-## Features
-- **Hands-free**: Runs continuously on a loop and automatically redeems positions as soon as they resolve and become redeemable.
-- **Gasless**: Utilizes Polymarket's native gasless API (`PolymarketGaslessWeb3Client`) to sign and relay transactions without spending your own MATIC/POL for gas.
-- **Robust RPC**: Uses a hardcoded, highly available Polygon RPC endpoint (`https://polygon-bor-rpc.publicnode.com`) to avoid common connection drops.
-
 ## Setup
 
 1. **Install Requirements**
