@@ -53,21 +53,42 @@ Use `d` for days, `h` for hours, `m` for minutes, and `s` for seconds. You can c
 4. **Retry Loop**: If Polymarket rate limits the request (HTTP 429), the script employs an exponential backoff retry mechanism (up to 5 attempts) to guarantee exactly-once delivery.
 5. **Sleep**: After processing all current positions, the script sleeps for the given interval and repeats.
 
-## Note for Non-Proxy Wallet Users
+## Wallet Compatibility
 
-By default, Polymarket accounts created via email/social logins or funded via an interface typically use a **Proxy Wallet** (Safe/Gnosis proxy) to hold funds and interact with the exchange. 
+Polymarket uses three account/signature types depending on how you created your account. This script defaults to **Type 1 (Poly Proxy)**, which covers email and social login accounts.
 
-This script is natively configured to work for these proxy setups, deriving your proxy address from the Factory contract securely on-chain.
+| `signature_type` | Account Type | How You Signed Up |
+|---|---|---|
+| `1` | Poly Proxy | Email or social login (Google, etc.) |
+| `2` | Gnosis Safe | Browser wallet (MetaMask, Rainbow, Coinbase Wallet, etc.) |
+| `0` | EOA | Direct on-chain interaction (no proxy) |
 
-**If you are strictly using a standard Externally Owned Account (EOA) (i.e., you do not use a Polymarket Proxy Wallet and hold assets directly on your main address):**
-You will need to slightly modify `auto_redeem.py`. 
+### Type 1 — Email / Social Login (default)
 
-Open `auto_redeem.py`, locate the `PatchedGaslessClient` class constructor (`__init__`), and change:
-```python
-self.address = self.get_poly_proxy_address()
-```
-To:
-```python
-self.address = self.account.address
-```
-This ensures the client signs and attributes redemptions directly to your EOA rather than attempting to route through a non-existent proxy contract.
+No changes needed. The script works out of the box.
+
+### Type 2 — Browser Wallet (MetaMask, etc.)
+
+If you connected a browser wallet to Polymarket, you need to make two changes in `auto_redeem.py`:
+
+1. In the `main()` function, change `signature_type=1` to `signature_type=2`:
+   ```python
+   client = PatchedGaslessClient(
+       private_key=private_key,
+       signature_type=2,
+       chain_id=137,
+   )
+   ```
+
+2. In the `PatchedGaslessClient.__init__` method, change:
+   ```python
+   self.address = self.get_poly_proxy_address()
+   ```
+   To:
+   ```python
+   self.address = self.get_safe_proxy_address()
+   ```
+
+### Type 0 — Direct EOA
+
+Not supported. The gasless relayer requires a proxy contract (Type 1 or Type 2) to relay transactions through. Direct EOA accounts must pay their own gas and cannot use this script.
