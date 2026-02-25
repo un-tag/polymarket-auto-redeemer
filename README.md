@@ -45,13 +45,15 @@ Use `d` for days, `h` for hours, `m` for minutes, and `s` for seconds. You can c
 - `python auto_redeem.py 1h30m` (Every 1.5 hours)
 - `python auto_redeem.py 2d12h` (Every 2.5 days)
 
-## Architecture & How It Works
+## How It Works
 
-1. **Initialization Flow**: On startup, the script instantiates a `PatchedGaslessClient`. This client is a subclass of `PolymarketGaslessWeb3Client` modified slightly to inject a reliable Polygon RPC rather than relying on defaults, to avoid connection timeouts for long-running processes.
-2. **Scanning for Positions**: On each cycle, the script fetches your open positions from the Polymarket Data API (`https://data-api.polymarket.com/positions`), filtering for positions that are marked `redeemable` and have a `currentValue` greater than 0.
-3. **Execution**: For each redeemable position found, the script generates a payload and signs it with your `POLY_PRIVATE_KEY` using the gasless relayer infrastructure. 
-4. **Retry Loop**: If Polymarket rate limits the request (HTTP 429), the script employs an exponential backoff retry mechanism (up to 5 attempts) to guarantee exactly-once delivery.
-5. **Sleep**: After processing all current positions, the script sleeps for the given interval and repeats.
+### Discovering Redeemable Positions
+
+On each cycle, the script queries the Polymarket Data API for all of your positions, paginating through them in batches. A position is redeemable when the underlying market has resolved and you hold winning outcome tokens with a value greater than zero.
+
+### Redeeming Winnings
+
+For each redeemable position, the script signs a redemption payload with your private key and submits it to Polymarket's gasless relayer (`relayer-v2.polymarket.com`). The relayer executes the on-chain transaction and pays gas on your behalf, converting your winning outcome tokens back into USDC. Positions in neg-risk markets are routed through Polymarket's `NegRiskAdapter` contract rather than the standard `ConditionalTokens` contract.
 
 ## Wallet Compatibility
 
